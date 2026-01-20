@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>1.3</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Import" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="CsvImport" xml:space="preserve">
+    <value>CSV Import</value>
+  </data>
+  <data name="CsvImportDescription" xml:space="preserve">
+    <value>Import transactions from a CSV file exported from your bank or other financial software.</value>
+  </data>
+  <data name="CsvFormatInfo" xml:space="preserve">
+    <value>The CSV file should contain columns for Date, Amount, and Type. Currency, Category, and Description are optional.</value>
+  </data>
+  <data name="SelectFile" xml:space="preserve">
+    <value>Select File</value>
+  </data>
+  <data name="SelectedFile" xml:space="preserve">
+    <value>Selected file</value>
+  </data>
+  <data name="StartImport" xml:space="preserve">
+    <value>Start Import</value>
+  </data>
+  <data name="ImportResult" xml:space="preserve">
+    <value>Import Result</value>
+  </data>
+  <data name="ImportedTransactions" xml:space="preserve">
+    <value>Imported transactions</value>
+  </data>
+  <data name="ImportErrors" xml:space="preserve">
+    <value>Import errors</value>
+  </data>
+  <data name="ShowErrors" xml:space="preserve">
+    <value>Show Errors</value>
+  </data>
+  <data name="AndMore" xml:space="preserve">
+    <value>and {0} more...</value>
+  </data>
+  <data name="ImportSuccess" xml:space="preserve">
+    <value>{0} transactions imported successfully</value>
+  </data>
+  <data name="ImportWithErrors" xml:space="preserve">
+    <value>{0} errors occurred during import</value>
+  </data>
+  <data name="ImportError" xml:space="preserve">
+    <value>Import error</value>
+  </data>
+  <data name="CsvFormat" xml:space="preserve">
+    <value>CSV Format</value>
+  </data>
+  <data name="RequiredColumns" xml:space="preserve">
+    <value>Required columns</value>
+  </data>
+  <data name="OptionalColumns" xml:space="preserve">
+    <value>Optional columns</value>
+  </data>
+  <data name="ExampleCsv" xml:space="preserve">
+    <value>Example CSV</value>
+  </data>
+</root>

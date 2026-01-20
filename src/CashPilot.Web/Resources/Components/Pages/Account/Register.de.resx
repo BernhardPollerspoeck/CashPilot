@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <data name="Register" xml:space="preserve">
+    <value>Registrieren</value>
+  </data>
+  <data name="Email" xml:space="preserve">
+    <value>E-Mail</value>
+  </data>
+  <data name="EmailRequired" xml:space="preserve">
+    <value>E-Mail ist erforderlich</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Passwort</value>
+  </data>
+  <data name="PasswordRequired" xml:space="preserve">
+    <value>Passwort ist erforderlich</value>
+  </data>
+  <data name="ConfirmPassword" xml:space="preserve">
+    <value>Passwort bestaetigen</value>
+  </data>
+  <data name="ConfirmPasswordRequired" xml:space="preserve">
+    <value>Passwortbestaetigung ist erforderlich</value>
+  </data>
+  <data name="RegisterButton" xml:space="preserve">
+    <value>Registrieren</value>
+  </data>
+  <data name="HasAccount" xml:space="preserve">
+    <value>Bereits ein Konto?</value>
+  </data>
+  <data name="LoginHere" xml:space="preserve">
+    <value>Hier anmelden</value>
+  </data>
+  <data name="PasswordMismatch" xml:space="preserve">
+    <value>Passwoerter stimmen nicht ueberein</value>
+  </data>
+  <data name="RegisterError" xml:space="preserve">
+    <value>Registrierungsfehler. Bitte versuchen Sie es erneut.</value>
+  </data>
+</root>

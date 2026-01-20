@@ -1,0 +1,86 @@
+@inject IInvoiceService InvoiceService
+@inject IStringLocalizer<InvoicePaymentDialog> L
+
+<MudDialog>
+    <DialogContent>
+        <MudAlert Severity="Severity.Info" Class="mb-4">
+            @L["RemainingAmount"]: @Invoice.RemainingAmount.ToString("N2") EUR
+        </MudAlert>
+
+        <MudForm @ref="_form" @bind-IsValid="_isValid">
+            <MudNumericField T="decimal" Label="@L["Amount"]" @bind-Value="_model.Amount" Required="true" Min="0.01m" />
+
+            <MudSelect T="string" Label="@L["Currency"]" @bind-Value="_model.Currency" Required="true" Class="mt-3">
+                <MudSelectItem Value="@("EUR")">EUR</MudSelectItem>
+                <MudSelectItem Value="@("USD")">USD</MudSelectItem>
+                <MudSelectItem Value="@("GBP")">GBP</MudSelectItem>
+                <MudSelectItem Value="@("CHF")">CHF</MudSelectItem>
+            </MudSelect>
+
+            <MudDatePicker Label="@L["PaymentDate"]" @bind-Date="_paymentDate" Required="true" DateFormat="dd.MM.yyyy" Class="mt-3" />
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit" Disabled="@(!_isValid || _saving)">
+            @if (_saving)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+            }
+            @L["AddPayment"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public InvoiceDto Invoice { get; set; } = default!;
+
+    private MudForm _form = default!;
+    private bool _isValid;
+    private bool _saving;
+    private DateTime? _paymentDate;
+
+    private PaymentModel _model = new();
+
+    private class PaymentModel
+    {
+        public decimal Amount { get; set; }
+        public string Currency { get; set; } = "EUR";
+    }
+
+    protected override void OnInitialized()
+    {
+        _paymentDate = DateTime.Today;
+        _model.Amount = Invoice.RemainingAmount;
+        _model.Currency = Invoice.Currency;
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task Submit()
+    {
+        await _form.Validate();
+        if (!_isValid || !_paymentDate.HasValue) return;
+
+        _saving = true;
+        try
+        {
+            var dto = new CreateInvoicePaymentDto
+            {
+                InvoiceId = Invoice.Id,
+                Amount = _model.Amount,
+                Currency = _model.Currency,
+                PaymentDate = DateOnly.FromDateTime(_paymentDate.Value)
+            };
+
+            await InvoiceService.AddPaymentAsync(dto);
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

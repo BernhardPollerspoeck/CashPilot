@@ -1,0 +1,167 @@
+@page "/"
+@inject IDashboardService DashboardService
+@inject IStringLocalizer<Home> L
+@rendermode InteractiveServer
+
+<PageTitle>@L["Dashboard"] - CashPilot</PageTitle>
+
+@if (_loading)
+{
+    <MudProgressCircular Indeterminate="true" Class="d-block mx-auto my-8" />
+}
+else if (_dashboard != null)
+{
+    <MudGrid>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4" Elevation="2">
+                <MudText Typo="Typo.subtitle2" Color="Color.Default">@L["CurrentBalance"]</MudText>
+                <MudText Typo="Typo.h4" Color="@(_dashboard.CurrentBalance >= 0 ? Color.Success : Color.Error)">
+                    @_dashboard.CurrentBalance.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("de-DE"))
+                </MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4" Elevation="2">
+                <MudText Typo="Typo.subtitle2" Color="Color.Default">@L["MonthlyIncome"]</MudText>
+                <MudText Typo="Typo.h4" Color="Color.Success">
+                    +@_dashboard.MonthlyIncome.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("de-DE"))
+                </MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4" Elevation="2">
+                <MudText Typo="Typo.subtitle2" Color="Color.Default">@L["MonthlyExpenses"]</MudText>
+                <MudText Typo="Typo.h4" Color="Color.Error">
+                    -@_dashboard.MonthlyExpenses.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("de-DE"))
+                </MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="pa-4" Elevation="2">
+                <MudText Typo="Typo.subtitle2" Color="Color.Default">@L["MonthlyNet"]</MudText>
+                <MudText Typo="Typo.h4" Color="@(_dashboard.MonthlyNet >= 0 ? Color.Success : Color.Error)">
+                    @(_dashboard.MonthlyNet >= 0 ? "+" : "")@_dashboard.MonthlyNet.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("de-DE"))
+                </MudText>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="8">
+            <MudPaper Class="pa-4" Elevation="2">
+                <MudText Typo="Typo.h6" Class="mb-4">@L["IncomeVsExpenses"]</MudText>
+                <MudChart ChartType="ChartType.Bar"
+                          ChartSeries="@_trendSeries"
+                          XAxisLabels="@_trendLabels"
+                          Width="100%" Height="300px"
+                          ChartOptions="_chartOptions" />
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudPaper Class="pa-4" Elevation="2">
+                <MudText Typo="Typo.h6" Class="mb-4">@L["TopExpenses"]</MudText>
+                @if (_dashboard.TopExpenseCategories.Count > 0)
+                {
+                    <MudChart ChartType="ChartType.Donut"
+                              InputData="@_categoryData"
+                              InputLabels="@_categoryLabels"
+                              Width="100%" Height="250px" />
+                    <MudList T="CategoryExpenseDto" Dense="true">
+                        @foreach (var category in _dashboard.TopExpenseCategories)
+                        {
+                            <MudListItem>
+                                <div class="d-flex justify-space-between">
+                                    <MudText>@category.CategoryName</MudText>
+                                    <MudText>@category.Amount.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("de-DE")) (@category.Percentage.ToString("F1")%)</MudText>
+                                </div>
+                            </MudListItem>
+                        }
+                    </MudList>
+                }
+                else
+                {
+                    <MudText Color="Color.Secondary">@L["NoExpensesThisMonth"]</MudText>
+                }
+            </MudPaper>
+        </MudItem>
+
+        @if (_dashboard.OpenInvoices.Count > 0)
+        {
+            <MudItem xs="12">
+                <MudPaper Class="pa-4" Elevation="2">
+                    <MudText Typo="Typo.h6" Class="mb-4">@L["OpenInvoices"]</MudText>
+                    <MudSimpleTable Dense="true" Hover="true">
+                        <thead>
+                            <tr>
+                                <th>@L["InvoiceNumber"]</th>
+                                <th>@L["Customer"]</th>
+                                <th>@L["Amount"]</th>
+                                <th>@L["DueDate"]</th>
+                                <th>@L["Status"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var invoice in _dashboard.OpenInvoices)
+                            {
+                                <tr>
+                                    <td>@invoice.InvoiceNumber</td>
+                                    <td>@invoice.CustomerName</td>
+                                    <td>@invoice.RemainingAmount.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("de-DE"))</td>
+                                    <td>@invoice.DueDate.ToString("d")</td>
+                                    <td>
+                                        <MudChip T="string" Size="Size.Small"
+                                                 Color="@(invoice.Status == InvoiceStatus.Overdue ? Color.Error : Color.Warning)">
+                                            @invoice.Status
+                                        </MudChip>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                </MudPaper>
+            </MudItem>
+        }
+    </MudGrid>
+}
+else
+{
+    <MudAlert Severity="Severity.Info">@L["NoDataAvailable"]</MudAlert>
+}
+
+@code {
+    private bool _loading = true;
+    private DashboardDto? _dashboard;
+    private List<ChartSeries> _trendSeries = [];
+    private string[] _trendLabels = [];
+    private double[] _categoryData = [];
+    private string[] _categoryLabels = [];
+    private ChartOptions _chartOptions = new() { YAxisTicks = 1000 };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _dashboard = await DashboardService.GetDashboardAsync(6);
+
+            if (_dashboard != null)
+            {
+                _trendLabels = _dashboard.Trends.Select(t => t.MonthName).ToArray();
+                _trendSeries =
+                [
+                    new ChartSeries { Name = L["Income"], Data = _dashboard.Trends.Select(t => (double)t.Income).ToArray() },
+                    new ChartSeries { Name = L["Expenses"], Data = _dashboard.Trends.Select(t => (double)t.Expenses).ToArray() }
+                ];
+
+                _categoryData = _dashboard.TopExpenseCategories.Select(c => (double)c.Amount).ToArray();
+                _categoryLabels = _dashboard.TopExpenseCategories.Select(c => c.CategoryName).ToArray();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading dashboard: {ex.Message}");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

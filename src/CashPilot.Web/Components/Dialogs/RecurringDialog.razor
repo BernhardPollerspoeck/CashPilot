@@ -1,0 +1,150 @@
+@inject IRecurringTransactionService RecurringService
+@inject IStringLocalizer<RecurringDialog> L
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form" @bind-IsValid="_isValid">
+            <MudSelect T="TransactionType" Label="@L["Type"]" @bind-Value="_model.Type" Required="true">
+                <MudSelectItem Value="TransactionType.Income">@L["Income"]</MudSelectItem>
+                <MudSelectItem Value="TransactionType.Expense">@L["Expense"]</MudSelectItem>
+            </MudSelect>
+
+            <MudNumericField T="decimal" Label="@L["Amount"]" @bind-Value="_model.Amount" Required="true" Min="0.01m" Class="mt-3" />
+
+            <MudSelect T="string" Label="@L["Currency"]" @bind-Value="_model.Currency" Required="true" Class="mt-3">
+                <MudSelectItem Value="@("EUR")">EUR</MudSelectItem>
+                <MudSelectItem Value="@("USD")">USD</MudSelectItem>
+                <MudSelectItem Value="@("GBP")">GBP</MudSelectItem>
+            </MudSelect>
+
+            <MudSelect T="Guid?" Label="@L["Category"]" @bind-Value="_model.CategoryId" Clearable="true" Class="mt-3">
+                @foreach (var cat in Categories.Where(c => c.Type == (_model.Type == TransactionType.Income ? CategoryType.Income : CategoryType.Expense)))
+                {
+                    <MudSelectItem Value="@((Guid?)cat.Id)">@cat.Name</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudTextField Label="@L["Description"]" @bind-Value="_model.Description" Class="mt-3" />
+
+            <MudSelect T="RecurrenceInterval" Label="@L["Interval"]" @bind-Value="_model.Interval" Required="true" Class="mt-3">
+                <MudSelectItem Value="RecurrenceInterval.Daily">@L["Daily"]</MudSelectItem>
+                <MudSelectItem Value="RecurrenceInterval.Weekly">@L["Weekly"]</MudSelectItem>
+                <MudSelectItem Value="RecurrenceInterval.Monthly">@L["Monthly"]</MudSelectItem>
+                <MudSelectItem Value="RecurrenceInterval.Yearly">@L["Yearly"]</MudSelectItem>
+            </MudSelect>
+
+            <MudNumericField T="int" Label="@L["Every"]" @bind-Value="_model.IntervalValue" Min="1" Max="12" Class="mt-3" />
+
+            @if (_model.Interval == RecurrenceInterval.Monthly || _model.Interval == RecurrenceInterval.Yearly)
+            {
+                <MudNumericField T="int?" Label="@L["DayOfMonth"]" @bind-Value="_model.DayOfMonth" Min="1" Max="31" Class="mt-3" />
+            }
+
+            <MudDatePicker Label="@L["StartDate"]" @bind-Date="_startDate" Required="true" DateFormat="dd.MM.yyyy" Class="mt-3" />
+            <MudDatePicker Label="@L["EndDate"]" @bind-Date="_endDate" DateFormat="dd.MM.yyyy" Class="mt-3" Clearable="true" />
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit" Disabled="@(!_isValid || _saving)">
+            @if (_saving)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+            }
+            @L["Save"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public RecurringTransactionDto? RecurringTransaction { get; set; }
+    [Parameter] public List<CategoryDto> Categories { get; set; } = [];
+
+    private MudForm _form = default!;
+    private bool _isValid;
+    private bool _saving;
+    private DateTime? _startDate;
+    private DateTime? _endDate;
+
+    private RecurringModel _model = new();
+
+    private class RecurringModel
+    {
+        public TransactionType Type { get; set; } = TransactionType.Expense;
+        public decimal Amount { get; set; }
+        public string Currency { get; set; } = "EUR";
+        public string? Description { get; set; }
+        public Guid? CategoryId { get; set; }
+        public RecurrenceInterval Interval { get; set; } = RecurrenceInterval.Monthly;
+        public int IntervalValue { get; set; } = 1;
+        public int? DayOfMonth { get; set; }
+    }
+
+    protected override void OnInitialized()
+    {
+        if (RecurringTransaction != null)
+        {
+            _model = new RecurringModel
+            {
+                Type = RecurringTransaction.Type,
+                Amount = RecurringTransaction.Amount,
+                Currency = RecurringTransaction.Currency,
+                Description = RecurringTransaction.Description,
+                CategoryId = RecurringTransaction.CategoryId,
+                Interval = RecurringTransaction.Interval,
+                IntervalValue = RecurringTransaction.IntervalValue,
+                DayOfMonth = RecurringTransaction.DayOfMonth
+            };
+            _startDate = RecurringTransaction.StartDate.ToDateTime(TimeOnly.MinValue);
+            _endDate = RecurringTransaction.EndDate?.ToDateTime(TimeOnly.MinValue);
+        }
+        else
+        {
+            _startDate = DateTime.Today;
+            _model.DayOfMonth = DateTime.Today.Day;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task Submit()
+    {
+        await _form.Validate();
+        if (!_isValid || !_startDate.HasValue) return;
+
+        _saving = true;
+        try
+        {
+            var dto = new CreateRecurringTransactionDto
+            {
+                Type = _model.Type,
+                Amount = _model.Amount,
+                Currency = _model.Currency,
+                Description = _model.Description,
+                CategoryId = _model.CategoryId,
+                Interval = _model.Interval,
+                IntervalValue = _model.IntervalValue,
+                DayOfMonth = _model.DayOfMonth,
+                StartDate = DateOnly.FromDateTime(_startDate.Value),
+                EndDate = _endDate.HasValue ? DateOnly.FromDateTime(_endDate.Value) : null
+            };
+
+            if (RecurringTransaction == null)
+            {
+                await RecurringService.CreateAsync(dto);
+            }
+            else
+            {
+                await RecurringService.UpdateAsync(RecurringTransaction.Id, dto);
+            }
+
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

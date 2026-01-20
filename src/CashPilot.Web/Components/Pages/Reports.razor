@@ -1,0 +1,212 @@
+@page "/reports"
+@inject IPdfReportService PdfReportService
+@inject IStringLocalizer<Reports> L
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+@rendermode InteractiveServer
+
+<PageTitle>@L["Reports"] - CashPilot</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["Reports"]</MudText>
+
+<MudGrid>
+    <MudItem xs="12" md="6">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.h6" Class="mb-4">@L["MonthlyReport"]</MudText>
+            <MudText Class="mb-4">@L["MonthlyReportDescription"]</MudText>
+
+            <MudGrid>
+                <MudItem xs="6">
+                    <MudSelect T="int" Label="@L["Month"]" @bind-Value="_selectedMonth">
+                        @for (int i = 1; i <= 12; i++)
+                        {
+                            var month = i;
+                            <MudSelectItem Value="@month">@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(month)</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="6">
+                    <MudSelect T="int" Label="@L["Year"]" @bind-Value="_selectedYear">
+                        @for (int year = DateTime.Today.Year; year >= DateTime.Today.Year - 5; year--)
+                        {
+                            <MudSelectItem Value="@year">@year</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PictureAsPdf"
+                       Class="mt-4" OnClick="GenerateMonthlyReport" Disabled="_generatingMonthly">
+                @if (_generatingMonthly)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                }
+                @L["GenerateReport"]
+            </MudButton>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="6">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.h6" Class="mb-4">@L["YearlyReport"]</MudText>
+            <MudText Class="mb-4">@L["YearlyReportDescription"]</MudText>
+
+            <MudSelect T="int" Label="@L["Year"]" @bind-Value="_selectedYearForYearly">
+                @for (int year = DateTime.Today.Year; year >= DateTime.Today.Year - 5; year--)
+                {
+                    <MudSelectItem Value="@year">@year</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PictureAsPdf"
+                       Class="mt-4" OnClick="GenerateYearlyReport" Disabled="_generatingYearly">
+                @if (_generatingYearly)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                }
+                @L["GenerateReport"]
+            </MudButton>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.h6" Class="mb-4">@L["CustomReport"]</MudText>
+            <MudText Class="mb-4">@L["CustomReportDescription"]</MudText>
+
+            <MudGrid>
+                <MudItem xs="12" sm="6">
+                    <MudDatePicker Label="@L["StartDate"]" @bind-Date="_customStartDate" DateFormat="dd.MM.yyyy" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudDatePicker Label="@L["EndDate"]" @bind-Date="_customEndDate" DateFormat="dd.MM.yyyy" />
+                </MudItem>
+            </MudGrid>
+
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PictureAsPdf"
+                       Class="mt-4" OnClick="GenerateCustomReport" Disabled="_generatingCustom || !_customStartDate.HasValue || !_customEndDate.HasValue">
+                @if (_generatingCustom)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                }
+                @L["GenerateReport"]
+            </MudButton>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private int _selectedMonth = DateTime.Today.Month;
+    private int _selectedYear = DateTime.Today.Year;
+    private int _selectedYearForYearly = DateTime.Today.Year;
+    private DateTime? _customStartDate;
+    private DateTime? _customEndDate;
+
+    private bool _generatingMonthly;
+    private bool _generatingYearly;
+    private bool _generatingCustom;
+
+    protected override void OnInitialized()
+    {
+        _customStartDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        _customEndDate = DateTime.Today;
+    }
+
+    private async Task GenerateMonthlyReport()
+    {
+        _generatingMonthly = true;
+        try
+        {
+            var startDate = new DateOnly(_selectedYear, _selectedMonth, 1);
+            var endDate = startDate.AddMonths(1).AddDays(-1);
+
+            var settings = new ReportSettings
+            {
+                FromDate = startDate,
+                ToDate = endDate
+            };
+
+            var pdfBytes = await PdfReportService.GenerateReportAsync(settings);
+            var fileName = $"CashPilot_Report_{_selectedYear}_{_selectedMonth:D2}.pdf";
+
+            await DownloadFile(pdfBytes, fileName);
+            Snackbar.Add(L["ReportGenerated"], Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(L["ReportError"] + ": " + ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _generatingMonthly = false;
+        }
+    }
+
+    private async Task GenerateYearlyReport()
+    {
+        _generatingYearly = true;
+        try
+        {
+            var startDate = new DateOnly(_selectedYearForYearly, 1, 1);
+            var endDate = new DateOnly(_selectedYearForYearly, 12, 31);
+
+            var settings = new ReportSettings
+            {
+                FromDate = startDate,
+                ToDate = endDate
+            };
+
+            var pdfBytes = await PdfReportService.GenerateReportAsync(settings);
+            var fileName = $"CashPilot_YearlyReport_{_selectedYearForYearly}.pdf";
+
+            await DownloadFile(pdfBytes, fileName);
+            Snackbar.Add(L["ReportGenerated"], Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(L["ReportError"] + ": " + ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _generatingYearly = false;
+        }
+    }
+
+    private async Task GenerateCustomReport()
+    {
+        if (!_customStartDate.HasValue || !_customEndDate.HasValue) return;
+
+        _generatingCustom = true;
+        try
+        {
+            var startDate = DateOnly.FromDateTime(_customStartDate.Value);
+            var endDate = DateOnly.FromDateTime(_customEndDate.Value);
+
+            var settings = new ReportSettings
+            {
+                FromDate = startDate,
+                ToDate = endDate
+            };
+
+            var pdfBytes = await PdfReportService.GenerateReportAsync(settings);
+            var fileName = $"CashPilot_Report_{startDate:yyyyMMdd}_{endDate:yyyyMMdd}.pdf";
+
+            await DownloadFile(pdfBytes, fileName);
+            Snackbar.Add(L["ReportGenerated"], Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(L["ReportError"] + ": " + ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _generatingCustom = false;
+        }
+    }
+
+    private async Task DownloadFile(byte[] bytes, string fileName)
+    {
+        var base64 = Convert.ToBase64String(bytes);
+        await JS.InvokeVoidAsync("downloadFile", fileName, base64);
+    }
+}

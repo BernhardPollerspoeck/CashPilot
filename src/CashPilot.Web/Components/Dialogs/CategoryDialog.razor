@@ -1,0 +1,101 @@
+@inject ICategoryService CategoryService
+@inject IStringLocalizer<CategoryDialog> L
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form" @bind-IsValid="_isValid">
+            <MudTextField Label="@L["Name"]" @bind-Value="_model.Name" Required="true" RequiredError="@L["NameRequired"]" />
+
+            <MudColorPicker Label="@L["Color"]" @bind-Text="_model.Color"
+                            ShowToolbar="false" ShowAlpha="false"
+                            ColorPickerMode="ColorPickerMode.HEX" Class="mt-3" />
+
+            <MudTextField Label="@L["Icon"]" @bind-Value="_model.Icon" HelperText="@L["IconHelper"]" Class="mt-3" />
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit" Disabled="@(!_isValid || _saving)">
+            @if (_saving)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+            }
+            @L["Save"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public CategoryDto? Category { get; set; }
+    [Parameter] public CategoryType CategoryType { get; set; }
+
+    private MudForm _form = default!;
+    private bool _isValid;
+    private bool _saving;
+
+    private CategoryModel _model = new();
+
+    private class CategoryModel
+    {
+        public string Name { get; set; } = "";
+        public string? Color { get; set; } = "#1976D2";
+        public string? Icon { get; set; }
+    }
+
+    protected override void OnInitialized()
+    {
+        if (Category != null)
+        {
+            _model = new CategoryModel
+            {
+                Name = Category.Name,
+                Color = Category.Color,
+                Icon = Category.Icon
+            };
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task Submit()
+    {
+        await _form.Validate();
+        if (!_isValid) return;
+
+        _saving = true;
+        try
+        {
+            if (Category == null)
+            {
+                var dto = new CreateCategoryDto
+                {
+                    Name = _model.Name,
+                    Type = CategoryType,
+                    Color = _model.Color,
+                    Icon = _model.Icon
+                };
+                await CategoryService.CreateAsync(dto);
+            }
+            else
+            {
+                var dto = new UpdateCategoryDto
+                {
+                    Id = Category.Id,
+                    Name = _model.Name,
+                    Color = _model.Color,
+                    Icon = _model.Icon,
+                    SortOrder = Category.SortOrder
+                };
+                await CategoryService.UpdateAsync(dto);
+            }
+
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

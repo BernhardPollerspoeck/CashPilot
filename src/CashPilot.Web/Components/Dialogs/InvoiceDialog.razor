@@ -1,0 +1,118 @@
+@inject IInvoiceService InvoiceService
+@inject IStringLocalizer<InvoiceDialog> L
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form" @bind-IsValid="_isValid">
+            <MudTextField Label="@L["InvoiceNumber"]" @bind-Value="_model.InvoiceNumber" Required="true" />
+            <MudTextField Label="@L["CustomerName"]" @bind-Value="_model.CustomerName" Required="true" Class="mt-3" />
+
+            <MudNumericField T="decimal" Label="@L["Amount"]" @bind-Value="_model.Amount" Required="true" Min="0.01m" Class="mt-3" />
+
+            <MudSelect T="string" Label="@L["Currency"]" @bind-Value="_model.Currency" Required="true" Class="mt-3">
+                <MudSelectItem Value="@("EUR")">EUR</MudSelectItem>
+                <MudSelectItem Value="@("USD")">USD</MudSelectItem>
+                <MudSelectItem Value="@("GBP")">GBP</MudSelectItem>
+                <MudSelectItem Value="@("CHF")">CHF</MudSelectItem>
+            </MudSelect>
+
+            <MudDatePicker Label="@L["IssueDate"]" @bind-Date="_issueDate" Required="true" DateFormat="dd.MM.yyyy" Class="mt-3" />
+            <MudDatePicker Label="@L["DueDate"]" @bind-Date="_dueDate" Required="true" DateFormat="dd.MM.yyyy" Class="mt-3" />
+
+            <MudTextField Label="@L["Notes"]" @bind-Value="_model.Notes" Lines="2" Class="mt-3" />
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit" Disabled="@(!_isValid || _saving)">
+            @if (_saving)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+            }
+            @L["Save"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public InvoiceDto? Invoice { get; set; }
+
+    private MudForm _form = default!;
+    private bool _isValid;
+    private bool _saving;
+    private DateTime? _issueDate;
+    private DateTime? _dueDate;
+
+    private InvoiceModel _model = new();
+
+    private class InvoiceModel
+    {
+        public string InvoiceNumber { get; set; } = "";
+        public string CustomerName { get; set; } = "";
+        public decimal Amount { get; set; }
+        public string Currency { get; set; } = "EUR";
+        public string? Notes { get; set; }
+    }
+
+    protected override void OnInitialized()
+    {
+        if (Invoice != null)
+        {
+            _model = new InvoiceModel
+            {
+                InvoiceNumber = Invoice.InvoiceNumber,
+                CustomerName = Invoice.CustomerName,
+                Amount = Invoice.Amount,
+                Currency = Invoice.Currency,
+                Notes = Invoice.Notes
+            };
+            _issueDate = Invoice.IssueDate.ToDateTime(TimeOnly.MinValue);
+            _dueDate = Invoice.DueDate.ToDateTime(TimeOnly.MinValue);
+        }
+        else
+        {
+            _issueDate = DateTime.Today;
+            _dueDate = DateTime.Today.AddDays(30);
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task Submit()
+    {
+        await _form.Validate();
+        if (!_isValid || !_issueDate.HasValue || !_dueDate.HasValue) return;
+
+        _saving = true;
+        try
+        {
+            var dto = new CreateInvoiceDto
+            {
+                InvoiceNumber = _model.InvoiceNumber,
+                CustomerName = _model.CustomerName,
+                Amount = _model.Amount,
+                Currency = _model.Currency,
+                IssueDate = DateOnly.FromDateTime(_issueDate.Value),
+                DueDate = DateOnly.FromDateTime(_dueDate.Value),
+                Notes = _model.Notes
+            };
+
+            if (Invoice == null)
+            {
+                await InvoiceService.CreateAsync(dto);
+            }
+            else
+            {
+                await InvoiceService.UpdateAsync(Invoice.Id, dto);
+            }
+
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

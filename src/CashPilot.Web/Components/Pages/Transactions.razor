@@ -1,0 +1,219 @@
+@page "/transactions"
+@inject ITransactionService TransactionService
+@inject ICategoryService CategoryService
+@inject IStringLocalizer<Transactions> L
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@rendermode InteractiveServer
+
+<PageTitle>@L["Transactions"] - CashPilot</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["Transactions"]</MudText>
+
+<MudPaper Class="pa-4 mb-4" Elevation="2">
+    <MudGrid>
+        <MudItem xs="12" sm="6" md="3">
+            <MudDatePicker Label="@L["FromDate"]" @bind-Date="_fromDate" DateFormat="dd.MM.yyyy" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudDatePicker Label="@L["ToDate"]" @bind-Date="_toDate" DateFormat="dd.MM.yyyy" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="2">
+            <MudSelect T="TransactionType?" Label="@L["Type"]" @bind-Value="_filterType" Clearable="true">
+                <MudSelectItem Value="@((TransactionType?)TransactionType.Income)">@L["Income"]</MudSelectItem>
+                <MudSelectItem Value="@((TransactionType?)TransactionType.Expense)">@L["Expense"]</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="2">
+            <MudSelect T="Guid?" Label="@L["Category"]" @bind-Value="_filterCategory" Clearable="true">
+                @foreach (var cat in _categories)
+                {
+                    <MudSelectItem Value="@((Guid?)cat.Id)">@cat.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="2" Class="d-flex align-end">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="LoadTransactions">@L["Filter"]</MudButton>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+<MudPaper Class="pa-4" Elevation="2">
+    <div class="d-flex justify-space-between mb-4">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenCreateDialog">
+            @L["AddTransaction"]
+        </MudButton>
+        @if (_selectedTransactions.Count > 0)
+        {
+            <div>
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteSelected" Class="mr-2">
+                    @L["Delete"] (@_selectedTransactions.Count)
+                </MudButton>
+            </div>
+        }
+    </div>
+
+    @if (_loading)
+    {
+        <MudProgressCircular Indeterminate="true" Class="d-block mx-auto" />
+    }
+    else
+    {
+        <MudTable T="TransactionDto" Items="@_transactions.Items" Hover="true" Dense="true"
+                  MultiSelection="true" @bind-SelectedItems="_selectedTransactions"
+                  Loading="@_loading">
+            <HeaderContent>
+                <MudTh><MudTableSortLabel SortBy="new Func<TransactionDto, object>(x => x.TransactionDate)">@L["Date"]</MudTableSortLabel></MudTh>
+                <MudTh>@L["Type"]</MudTh>
+                <MudTh>@L["Category"]</MudTh>
+                <MudTh>@L["Description"]</MudTh>
+                <MudTh Style="text-align:right"><MudTableSortLabel SortBy="new Func<TransactionDto, object>(x => x.Amount)">@L["Amount"]</MudTableSortLabel></MudTh>
+                <MudTh>@L["Actions"]</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="@L["Date"]">@context.TransactionDate.ToString("d")</MudTd>
+                <MudTd DataLabel="@L["Type"]">
+                    <MudChip T="string" Size="Size.Small" Color="@(context.Type == TransactionType.Income ? Color.Success : Color.Error)">
+                        @(context.Type == TransactionType.Income ? L["Income"] : L["Expense"])
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="@L["Category"]">
+                    @if (!string.IsNullOrEmpty(context.CategoryColor))
+                    {
+                        <MudChip T="string" Size="Size.Small" Style="@($"background-color:{context.CategoryColor}")">@context.CategoryName</MudChip>
+                    }
+                    else
+                    {
+                        @context.CategoryName
+                    }
+                </MudTd>
+                <MudTd DataLabel="@L["Description"]">@context.Description</MudTd>
+                <MudTd DataLabel="@L["Amount"]" Style="text-align:right">
+                    <MudText Color="@(context.Type == TransactionType.Income ? Color.Success : Color.Error)">
+                        @(context.Type == TransactionType.Income ? "+" : "-")@context.OriginalAmount.ToString("N2") @context.OriginalCurrency
+                        @if (context.OriginalCurrency != "EUR")
+                        {
+                            <MudText Typo="Typo.caption"> (@context.Amount.ToString("N2") EUR)</MudText>
+                        }
+                    </MudText>
+                </MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => OpenEditDialog(context))" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => DeleteTransaction(context.Id))" />
+                </MudTd>
+            </RowTemplate>
+            <PagerContent>
+                <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }" />
+            </PagerContent>
+        </MudTable>
+    }
+</MudPaper>
+
+@code {
+    private bool _loading = true;
+    private PagedResult<TransactionDto> _transactions = new();
+    private List<CategoryDto> _categories = [];
+    private HashSet<TransactionDto> _selectedTransactions = [];
+
+    private DateTime? _fromDate;
+    private DateTime? _toDate;
+    private TransactionType? _filterType;
+    private Guid? _filterCategory;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _fromDate = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+        _toDate = DateTime.Now;
+
+        await LoadCategories();
+        await LoadTransactions();
+    }
+
+    private async Task LoadCategories()
+    {
+        _categories = await CategoryService.GetAllAsync();
+    }
+
+    private async Task LoadTransactions()
+    {
+        _loading = true;
+        var filter = new TransactionFilter
+        {
+            FromDate = _fromDate.HasValue ? DateOnly.FromDateTime(_fromDate.Value) : null,
+            ToDate = _toDate.HasValue ? DateOnly.FromDateTime(_toDate.Value) : null,
+            Type = _filterType,
+            CategoryId = _filterCategory,
+            PageSize = 50
+        };
+        _transactions = await TransactionService.GetPagedAsync(filter);
+        _loading = false;
+    }
+
+    private async Task OpenCreateDialog()
+    {
+        var parameters = new DialogParameters<TransactionDialog>
+        {
+            { x => x.Categories, _categories }
+        };
+
+        var dialog = await DialogService.ShowAsync<TransactionDialog>(L["AddTransaction"], parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+        {
+            await LoadTransactions();
+            Snackbar.Add(L["TransactionCreated"], Severity.Success);
+        }
+    }
+
+    private async Task OpenEditDialog(TransactionDto transaction)
+    {
+        var parameters = new DialogParameters<TransactionDialog>
+        {
+            { x => x.Transaction, transaction },
+            { x => x.Categories, _categories }
+        };
+
+        var dialog = await DialogService.ShowAsync<TransactionDialog>(L["EditTransaction"], parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+        {
+            await LoadTransactions();
+            Snackbar.Add(L["TransactionUpdated"], Severity.Success);
+        }
+    }
+
+    private async Task DeleteTransaction(Guid id)
+    {
+        var confirm = await DialogService.ShowMessageBox(
+            L["Confirm"],
+            L["DeleteTransactionConfirm"],
+            yesText: L["Delete"],
+            cancelText: L["Cancel"]);
+
+        if (confirm == true)
+        {
+            await TransactionService.DeleteAsync(id);
+            await LoadTransactions();
+            Snackbar.Add(L["TransactionDeleted"], Severity.Success);
+        }
+    }
+
+    private async Task DeleteSelected()
+    {
+        var confirm = await DialogService.ShowMessageBox(
+            L["Confirm"],
+            string.Format(L["DeleteMultipleConfirm"], _selectedTransactions.Count),
+            yesText: L["Delete"],
+            cancelText: L["Cancel"]);
+
+        if (confirm == true)
+        {
+            await TransactionService.DeleteBulkAsync(_selectedTransactions.Select(t => t.Id));
+            _selectedTransactions.Clear();
+            await LoadTransactions();
+            Snackbar.Add(L["TransactionsDeleted"], Severity.Success);
+        }
+    }
+}

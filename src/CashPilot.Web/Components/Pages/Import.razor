@@ -1,0 +1,176 @@
+@page "/import"
+@inject ICsvImportService CsvImportService
+@inject IStringLocalizer<Import> L
+@inject ISnackbar Snackbar
+@rendermode InteractiveServer
+
+<PageTitle>@L["Import"] - CashPilot</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["Import"]</MudText>
+
+<MudGrid>
+    <MudItem xs="12" md="8">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.h6" Class="mb-4">@L["CsvImport"]</MudText>
+            <MudText Class="mb-4">@L["CsvImportDescription"]</MudText>
+
+            <MudAlert Severity="Severity.Info" Class="mb-4">
+                @L["CsvFormatInfo"]
+            </MudAlert>
+
+            <MudFileUpload T="IBrowserFile" Accept=".csv" FilesChanged="OnFileSelected" MaximumFileCount="1">
+                <ActivatorContent>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.CloudUpload">
+                        @L["SelectFile"]
+                    </MudButton>
+                </ActivatorContent>
+            </MudFileUpload>
+
+            @if (_selectedFile != null)
+            {
+                <MudAlert Severity="Severity.Success" Class="mt-4">
+                    @L["SelectedFile"]: @_selectedFile.Name (@(_selectedFile.Size / 1024) KB)
+                </MudAlert>
+
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Upload"
+                           Class="mt-4" OnClick="ImportFile" Disabled="_importing">
+                    @if (_importing)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                    }
+                    @L["StartImport"]
+                </MudButton>
+            }
+
+            @if (_importResult != null)
+            {
+                <MudDivider Class="my-4" />
+
+                <MudText Typo="Typo.h6" Class="mb-2">@L["ImportResult"]</MudText>
+
+                <MudAlert Severity="@(_importResult.ImportedCount > 0 ? Severity.Success : Severity.Warning)" Class="mb-2">
+                    @L["ImportedTransactions"]: @_importResult.ImportedCount
+                </MudAlert>
+
+                @if (_importResult.Errors.Any())
+                {
+                    <MudAlert Severity="Severity.Error" Class="mb-2">
+                        @L["ImportErrors"]: @_importResult.ErrorCount
+                    </MudAlert>
+
+                    <MudExpansionPanels Class="mt-2">
+                        <MudExpansionPanel Text="@L["ShowErrors"]">
+                            <MudList T="string" Dense="true">
+                                @foreach (var error in _importResult.Errors.Take(20))
+                                {
+                                    <MudListItem T="string" Icon="@Icons.Material.Filled.Error" IconColor="Color.Error">
+                                        @error
+                                    </MudListItem>
+                                }
+                                @if (_importResult.Errors.Count > 20)
+                                {
+                                    <MudListItem T="string">
+                                        ... @L["AndMore", _importResult.Errors.Count - 20]
+                                    </MudListItem>
+                                }
+                            </MudList>
+                        </MudExpansionPanel>
+                    </MudExpansionPanels>
+                }
+            }
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.h6" Class="mb-4">@L["CsvFormat"]</MudText>
+
+            <MudText Typo="Typo.body2" Class="mb-2">@L["RequiredColumns"]:</MudText>
+            <MudList T="string" Dense="true">
+                <MudListItem T="string" Icon="@Icons.Material.Filled.CheckCircle" IconColor="Color.Success">Date (dd.MM.yyyy)</MudListItem>
+                <MudListItem T="string" Icon="@Icons.Material.Filled.CheckCircle" IconColor="Color.Success">Amount</MudListItem>
+                <MudListItem T="string" Icon="@Icons.Material.Filled.CheckCircle" IconColor="Color.Success">Type (Income/Expense)</MudListItem>
+            </MudList>
+
+            <MudText Typo="Typo.body2" Class="mb-2 mt-4">@L["OptionalColumns"]:</MudText>
+            <MudList T="string" Dense="true">
+                <MudListItem T="string" Icon="@Icons.Material.Filled.Circle" IconColor="Color.Default">Currency (EUR, USD, ...)</MudListItem>
+                <MudListItem T="string" Icon="@Icons.Material.Filled.Circle" IconColor="Color.Default">Category</MudListItem>
+                <MudListItem T="string" Icon="@Icons.Material.Filled.Circle" IconColor="Color.Default">Description</MudListItem>
+            </MudList>
+
+            <MudDivider Class="my-4" />
+
+            <MudText Typo="Typo.body2" Class="mb-2">@L["ExampleCsv"]:</MudText>
+            <MudPaper Class="pa-2" Style="background-color: var(--mud-palette-background-grey); font-family: monospace; font-size: 0.75rem; overflow-x: auto;">
+                Date;Amount;Type;Currency;Category;Description<br/>
+                01.01.2024;3500.00;Income;EUR;Salary;January Salary<br/>
+                05.01.2024;1200.00;Expense;EUR;Rent;Monthly rent<br/>
+                10.01.2024;85.50;Expense;EUR;Groceries;Weekly groceries
+            </MudPaper>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private IBrowserFile? _selectedFile;
+    private bool _importing;
+    private CsvImportResult? _importResult;
+
+    private void OnFileSelected(IBrowserFile file)
+    {
+        _selectedFile = file;
+        _importResult = null;
+    }
+
+    private async Task ImportFile()
+    {
+        if (_selectedFile == null) return;
+
+        _importing = true;
+        try
+        {
+            using var stream = _selectedFile.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024); // 10 MB max
+            using var memoryStream = new MemoryStream();
+            await stream.CopyToAsync(memoryStream);
+            memoryStream.Position = 0;
+
+            var settings = new CsvImportSettings
+            {
+                Delimiter = ';',
+                HasHeader = true,
+                DateFormat = "dd.MM.yyyy",
+                DecimalSeparator = ",",
+                ColumnMapping = new Dictionary<string, int>
+                {
+                    ["date"] = 0,
+                    ["amount"] = 1,
+                    ["type"] = 2,
+                    ["currency"] = 3,
+                    ["category"] = 4,
+                    ["description"] = 5
+                }
+            };
+
+            _importResult = await CsvImportService.ImportAsync(memoryStream, settings);
+
+            if (_importResult.ImportedCount > 0)
+            {
+                Snackbar.Add(L["ImportSuccess", _importResult.ImportedCount], Severity.Success);
+            }
+
+            if (_importResult.Errors.Any())
+            {
+                Snackbar.Add(L["ImportWithErrors", _importResult.ErrorCount], Severity.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(L["ImportError"] + ": " + ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _importing = false;
+        }
+    }
+}

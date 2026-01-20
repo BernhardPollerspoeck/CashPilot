@@ -1,0 +1,158 @@
+@page "/invoices"
+@inject IInvoiceService InvoiceService
+@inject IStringLocalizer<Invoices> L
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@rendermode InteractiveServer
+
+<PageTitle>@L["Invoices"] - CashPilot</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["Invoices"]</MudText>
+
+<MudPaper Class="pa-4" Elevation="2">
+    <div class="d-flex justify-space-between mb-4">
+        <MudChipSet T="InvoiceStatus?" @bind-SelectedValue="_filterStatus" SelectionMode="SelectionMode.SingleSelection">
+            <MudChip Value="@((InvoiceStatus?)null)">@L["All"]</MudChip>
+            <MudChip Value="@((InvoiceStatus?)InvoiceStatus.Open)" Color="Color.Info">@L["Open"]</MudChip>
+            <MudChip Value="@((InvoiceStatus?)InvoiceStatus.PartiallyPaid)" Color="Color.Warning">@L["PartiallyPaid"]</MudChip>
+            <MudChip Value="@((InvoiceStatus?)InvoiceStatus.Overdue)" Color="Color.Error">@L["Overdue"]</MudChip>
+            <MudChip Value="@((InvoiceStatus?)InvoiceStatus.Paid)" Color="Color.Success">@L["Paid"]</MudChip>
+        </MudChipSet>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenCreateDialog">
+            @L["AddInvoice"]
+        </MudButton>
+    </div>
+
+    @if (_loading)
+    {
+        <MudProgressCircular Indeterminate="true" Class="d-block mx-auto" />
+    }
+    else
+    {
+        <MudTable T="InvoiceDto" Items="@_filteredInvoices" Hover="true" Dense="true">
+            <HeaderContent>
+                <MudTh>@L["InvoiceNumber"]</MudTh>
+                <MudTh>@L["Customer"]</MudTh>
+                <MudTh Style="text-align:right">@L["Amount"]</MudTh>
+                <MudTh Style="text-align:right">@L["Paid"]</MudTh>
+                <MudTh Style="text-align:right">@L["Remaining"]</MudTh>
+                <MudTh>@L["DueDate"]</MudTh>
+                <MudTh>@L["Status"]</MudTh>
+                <MudTh>@L["Actions"]</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="@L["InvoiceNumber"]">@context.InvoiceNumber</MudTd>
+                <MudTd DataLabel="@L["Customer"]">@context.CustomerName</MudTd>
+                <MudTd DataLabel="@L["Amount"]" Style="text-align:right">@context.Amount.ToString("N2") @context.Currency</MudTd>
+                <MudTd DataLabel="@L["Paid"]" Style="text-align:right">@context.PaidAmount.ToString("N2") EUR</MudTd>
+                <MudTd DataLabel="@L["Remaining"]" Style="text-align:right">@context.RemainingAmount.ToString("N2") EUR</MudTd>
+                <MudTd DataLabel="@L["DueDate"]">@context.DueDate.ToString("d")</MudTd>
+                <MudTd>
+                    <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(context.Status)">@context.Status</MudChip>
+                </MudTd>
+                <MudTd>
+                    @if (context.Status != InvoiceStatus.Paid)
+                    {
+                        <MudTooltip Text="@L["AddPayment"]">
+                            <MudIconButton Icon="@Icons.Material.Filled.Payment" Size="Size.Small" Color="Color.Success" OnClick="@(() => OpenPaymentDialog(context))" />
+                        </MudTooltip>
+                    }
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => OpenEditDialog(context))" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => DeleteInvoice(context.Id))" />
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+</MudPaper>
+
+@code {
+    private bool _loading = true;
+    private List<InvoiceDto> _invoices = [];
+    private InvoiceStatus? _filterStatus;
+
+    private IEnumerable<InvoiceDto> _filteredInvoices =>
+        _filterStatus.HasValue ? _invoices.Where(i => i.Status == _filterStatus.Value) : _invoices;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadInvoices();
+    }
+
+    private async Task LoadInvoices()
+    {
+        _loading = true;
+        _invoices = await InvoiceService.GetAllAsync();
+        _loading = false;
+    }
+
+    private Color GetStatusColor(InvoiceStatus status) => status switch
+    {
+        InvoiceStatus.Open => Color.Info,
+        InvoiceStatus.PartiallyPaid => Color.Warning,
+        InvoiceStatus.Overdue => Color.Error,
+        InvoiceStatus.Paid => Color.Success,
+        _ => Color.Default
+    };
+
+    private async Task OpenCreateDialog()
+    {
+        var dialog = await DialogService.ShowAsync<InvoiceDialog>(L["AddInvoice"], new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+        {
+            await LoadInvoices();
+            Snackbar.Add(L["InvoiceCreated"], Severity.Success);
+        }
+    }
+
+    private async Task OpenEditDialog(InvoiceDto invoice)
+    {
+        var parameters = new DialogParameters<InvoiceDialog>
+        {
+            { x => x.Invoice, invoice }
+        };
+
+        var dialog = await DialogService.ShowAsync<InvoiceDialog>(L["EditInvoice"], parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+        {
+            await LoadInvoices();
+            Snackbar.Add(L["InvoiceUpdated"], Severity.Success);
+        }
+    }
+
+    private async Task OpenPaymentDialog(InvoiceDto invoice)
+    {
+        var parameters = new DialogParameters<InvoicePaymentDialog>
+        {
+            { x => x.Invoice, invoice }
+        };
+
+        var dialog = await DialogService.ShowAsync<InvoicePaymentDialog>(L["AddPayment"], parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+        {
+            await LoadInvoices();
+            Snackbar.Add(L["PaymentAdded"], Severity.Success);
+        }
+    }
+
+    private async Task DeleteInvoice(Guid id)
+    {
+        var confirm = await DialogService.ShowMessageBox(
+            L["Confirm"],
+            L["DeleteInvoiceConfirm"],
+            yesText: L["Delete"],
+            cancelText: L["Cancel"]);
+
+        if (confirm == true)
+        {
+            await InvoiceService.DeleteAsync(id);
+            await LoadInvoices();
+            Snackbar.Add(L["InvoiceDeleted"], Severity.Success);
+        }
+    }
+}

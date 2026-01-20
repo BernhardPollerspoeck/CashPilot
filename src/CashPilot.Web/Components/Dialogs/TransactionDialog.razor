@@ -1,0 +1,146 @@
+@inject ITransactionService TransactionService
+@inject IStringLocalizer<TransactionDialog> L
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form" @bind-IsValid="_isValid">
+            <MudSelect T="TransactionType" Label="@L["Type"]" @bind-Value="_model.Type" Required="true">
+                <MudSelectItem Value="TransactionType.Income">@L["Income"]</MudSelectItem>
+                <MudSelectItem Value="TransactionType.Expense">@L["Expense"]</MudSelectItem>
+            </MudSelect>
+
+            @if (_model.Type == TransactionType.Income)
+            {
+                <MudSelect T="IncomeType?" Label="@L["IncomeType"]" @bind-Value="_model.IncomeType" Class="mt-3">
+                    <MudSelectItem Value="@((IncomeType?)IncomeType.Salary)">@L["Salary"]</MudSelectItem>
+                    <MudSelectItem Value="@((IncomeType?)IncomeType.Bonus)">@L["Bonus"]</MudSelectItem>
+                    <MudSelectItem Value="@((IncomeType?)IncomeType.InvoicePayment)">@L["InvoicePayment"]</MudSelectItem>
+                    <MudSelectItem Value="@((IncomeType?)IncomeType.Other)">@L["Other"]</MudSelectItem>
+                </MudSelect>
+            }
+
+            <MudNumericField T="decimal" Label="@L["Amount"]" @bind-Value="_model.Amount" Required="true" Min="0.01m" Class="mt-3" />
+
+            <MudSelect T="string" Label="@L["Currency"]" @bind-Value="_model.Currency" Required="true" Class="mt-3">
+                <MudSelectItem Value="@("EUR")">EUR</MudSelectItem>
+                <MudSelectItem Value="@("USD")">USD</MudSelectItem>
+                <MudSelectItem Value="@("GBP")">GBP</MudSelectItem>
+                <MudSelectItem Value="@("CHF")">CHF</MudSelectItem>
+            </MudSelect>
+
+            <MudDatePicker Label="@L["Date"]" @bind-Date="_transactionDate" Required="true" DateFormat="dd.MM.yyyy" Class="mt-3" />
+
+            <MudSelect T="Guid?" Label="@L["Category"]" @bind-Value="_model.CategoryId" Clearable="true" Class="mt-3">
+                @foreach (var cat in Categories.Where(c => c.Type == (_model.Type == TransactionType.Income ? CategoryType.Income : CategoryType.Expense)))
+                {
+                    <MudSelectItem Value="@((Guid?)cat.Id)">@cat.Name</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudTextField Label="@L["Description"]" @bind-Value="_model.Description" Lines="2" Class="mt-3" />
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit" Disabled="@(!_isValid || _saving)">
+            @if (_saving)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+            }
+            @L["Save"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public TransactionDto? Transaction { get; set; }
+    [Parameter] public List<CategoryDto> Categories { get; set; } = [];
+
+    private MudForm _form = default!;
+    private bool _isValid;
+    private bool _saving;
+    private DateTime? _transactionDate;
+
+    private TransactionModel _model = new();
+
+    private class TransactionModel
+    {
+        public TransactionType Type { get; set; } = TransactionType.Expense;
+        public IncomeType? IncomeType { get; set; }
+        public decimal Amount { get; set; }
+        public string Currency { get; set; } = "EUR";
+        public string? Description { get; set; }
+        public Guid? CategoryId { get; set; }
+    }
+
+    protected override void OnInitialized()
+    {
+        if (Transaction != null)
+        {
+            _model = new TransactionModel
+            {
+                Type = Transaction.Type,
+                IncomeType = Transaction.IncomeType,
+                Amount = Transaction.OriginalAmount,
+                Currency = Transaction.OriginalCurrency,
+                Description = Transaction.Description,
+                CategoryId = Transaction.CategoryId
+            };
+            _transactionDate = Transaction.TransactionDate.ToDateTime(TimeOnly.MinValue);
+        }
+        else
+        {
+            _transactionDate = DateTime.Today;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task Submit()
+    {
+        await _form.Validate();
+        if (!_isValid || !_transactionDate.HasValue) return;
+
+        _saving = true;
+        try
+        {
+            if (Transaction == null)
+            {
+                var dto = new CreateTransactionDto
+                {
+                    Type = _model.Type,
+                    IncomeType = _model.IncomeType,
+                    Amount = _model.Amount,
+                    Currency = _model.Currency,
+                    TransactionDate = DateOnly.FromDateTime(_transactionDate.Value),
+                    Description = _model.Description,
+                    CategoryId = _model.CategoryId
+                };
+                await TransactionService.CreateAsync(dto);
+            }
+            else
+            {
+                var dto = new UpdateTransactionDto
+                {
+                    Id = Transaction.Id,
+                    Type = _model.Type,
+                    IncomeType = _model.IncomeType,
+                    Amount = _model.Amount,
+                    Currency = _model.Currency,
+                    TransactionDate = DateOnly.FromDateTime(_transactionDate.Value),
+                    Description = _model.Description,
+                    CategoryId = _model.CategoryId
+                };
+                await TransactionService.UpdateAsync(dto);
+            }
+
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

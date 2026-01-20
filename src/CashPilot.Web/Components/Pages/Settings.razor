@@ -1,0 +1,55 @@
+@page "/settings"
+@inject IStringLocalizer<Settings> L
+@inject ISnackbar Snackbar
+@rendermode InteractiveServer
+
+<PageTitle>@L["Settings"] - CashPilot</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["Settings"]</MudText>
+
+<MudGrid>
+    <MudItem xs="12" md="6">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.h6" Class="mb-4">@L["DataExport"]</MudText>
+            <MudText Class="mb-4">@L["DataExportDescription"]</MudText>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Download" Class="mr-2">
+                @L["ExportDatabase"]
+            </MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Code">
+                @L["ExportJson"]
+            </MudButton>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="6">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.h6" Class="mb-4">@L["Preferences"]</MudText>
+            <MudSelect T="string" Label="@L["DefaultCurrency"]" @bind-Value="_defaultCurrency" Class="mb-4">
+                <MudSelectItem Value="@("EUR")">EUR - Euro</MudSelectItem>
+                <MudSelectItem Value="@("USD")">USD - US Dollar</MudSelectItem>
+                <MudSelectItem Value="@("GBP")">GBP - British Pound</MudSelectItem>
+                <MudSelectItem Value="@("CHF")">CHF - Swiss Franc</MudSelectItem>
+            </MudSelect>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SavePreferences">
+                @L["SavePreferences"]
+            </MudButton>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.h6" Class="mb-4">@L["About"]</MudText>
+            <MudText>CashPilot - Budget Planner</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Version 1.0.0</MudText>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private string _defaultCurrency = "EUR";
+
+    private void SavePreferences()
+    {
+        Snackbar.Add(L["PreferencesSaved"], Severity.Success);
+    }
+}

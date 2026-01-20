@@ -1,0 +1,148 @@
+@page "/categories"
+@inject ICategoryService CategoryService
+@inject IStringLocalizer<Categories> L
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@rendermode InteractiveServer
+
+<PageTitle>@L["Categories"] - CashPilot</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["Categories"]</MudText>
+
+<MudGrid>
+    <MudItem xs="12" md="6">
+        <MudPaper Class="pa-4" Elevation="2">
+            <div class="d-flex justify-space-between mb-4">
+                <MudText Typo="Typo.h6">@L["IncomeCategories"]</MudText>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="@(() => OpenCreateDialog(CategoryType.Income))">
+                    @L["Add"]
+                </MudButton>
+            </div>
+            <MudList T="CategoryDto" Dense="true">
+                @foreach (var cat in _incomeCategories)
+                {
+                    <MudListItem>
+                        <div class="d-flex justify-space-between align-center">
+                            <div class="d-flex align-center">
+                                <MudAvatar Size="Size.Small" Style="@($"background-color:{cat.Color ?? "#666"}")" Class="mr-2">
+                                    @cat.Icon
+                                </MudAvatar>
+                                <MudText>@cat.Name</MudText>
+                            </div>
+                            <div>
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => OpenEditDialog(cat))" />
+                                @if (!cat.IsDefault)
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => DeleteCategory(cat.Id))" />
+                                }
+                            </div>
+                        </div>
+                    </MudListItem>
+                }
+            </MudList>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="6">
+        <MudPaper Class="pa-4" Elevation="2">
+            <div class="d-flex justify-space-between mb-4">
+                <MudText Typo="Typo.h6">@L["ExpenseCategories"]</MudText>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="@(() => OpenCreateDialog(CategoryType.Expense))">
+                    @L["Add"]
+                </MudButton>
+            </div>
+            <MudList T="CategoryDto" Dense="true">
+                @foreach (var cat in _expenseCategories)
+                {
+                    <MudListItem>
+                        <div class="d-flex justify-space-between align-center">
+                            <div class="d-flex align-center">
+                                <MudAvatar Size="Size.Small" Style="@($"background-color:{cat.Color ?? "#666"}")" Class="mr-2">
+                                    @cat.Icon
+                                </MudAvatar>
+                                <MudText>@cat.Name</MudText>
+                            </div>
+                            <div>
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => OpenEditDialog(cat))" />
+                                @if (!cat.IsDefault)
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => DeleteCategory(cat.Id))" />
+                                }
+                            </div>
+                        </div>
+                    </MudListItem>
+                }
+            </MudList>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private List<CategoryDto> _incomeCategories = [];
+    private List<CategoryDto> _expenseCategories = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCategories();
+    }
+
+    private async Task LoadCategories()
+    {
+        var all = await CategoryService.GetAllAsync();
+        _incomeCategories = all.Where(c => c.Type == CategoryType.Income).ToList();
+        _expenseCategories = all.Where(c => c.Type == CategoryType.Expense).ToList();
+    }
+
+    private async Task OpenCreateDialog(CategoryType type)
+    {
+        var parameters = new DialogParameters<CategoryDialog>
+        {
+            { x => x.CategoryType, type }
+        };
+
+        var dialog = await DialogService.ShowAsync<CategoryDialog>(L["AddCategory"], parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+        {
+            await LoadCategories();
+            Snackbar.Add(L["CategoryCreated"], Severity.Success);
+        }
+    }
+
+    private async Task OpenEditDialog(CategoryDto category)
+    {
+        var parameters = new DialogParameters<CategoryDialog>
+        {
+            { x => x.Category, category },
+            { x => x.CategoryType, category.Type }
+        };
+
+        var dialog = await DialogService.ShowAsync<CategoryDialog>(L["EditCategory"], parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+        {
+            await LoadCategories();
+            Snackbar.Add(L["CategoryUpdated"], Severity.Success);
+        }
+    }
+
+    private async Task DeleteCategory(Guid id)
+    {
+        var confirm = await DialogService.ShowMessageBox(
+            L["Confirm"],
+            L["DeleteCategoryConfirm"],
+            yesText: L["Delete"],
+            cancelText: L["Cancel"]);
+
+        if (confirm == true)
+        {
+            await CategoryService.DeleteAsync(id);
+            await LoadCategories();
+            Snackbar.Add(L["CategoryDeleted"], Severity.Success);
+        }
+    }
+}

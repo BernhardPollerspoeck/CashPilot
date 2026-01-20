@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>1.3</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="RecurringTransactions" xml:space="preserve">
+    <value>Wiederkehrende Transaktionen</value>
+  </data>
+  <data name="AddRecurring" xml:space="preserve">
+    <value>Wiederkehrende hinzufügen</value>
+  </data>
+  <data name="EditRecurring" xml:space="preserve">
+    <value>Wiederkehrende bearbeiten</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <data name="Category" xml:space="preserve">
+    <value>Kategorie</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Beschreibung</value>
+  </data>
+  <data name="Amount" xml:space="preserve">
+    <value>Betrag</value>
+  </data>
+  <data name="Interval" xml:space="preserve">
+    <value>Intervall</value>
+  </data>
+  <data name="NextDue" xml:space="preserve">
+    <value>Nächste Fälligkeit</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Actions" xml:space="preserve">
+    <value>Aktionen</value>
+  </data>
+  <data name="Income" xml:space="preserve">
+    <value>Einnahme</value>
+  </data>
+  <data name="Expense" xml:space="preserve">
+    <value>Ausgabe</value>
+  </data>
+  <data name="Active" xml:space="preserve">
+    <value>Aktiv</value>
+  </data>
+  <data name="Inactive" xml:space="preserve">
+    <value>Inaktiv</value>
+  </data>
+  <data name="ShowInactive" xml:space="preserve">
+    <value>Inaktive anzeigen</value>
+  </data>
+  <data name="Daily" xml:space="preserve">
+    <value>Täglich</value>
+  </data>
+  <data name="Weekly" xml:space="preserve">
+    <value>Wöchentlich</value>
+  </data>
+  <data name="Monthly" xml:space="preserve">
+    <value>Monatlich</value>
+  </data>
+  <data name="Yearly" xml:space="preserve">
+    <value>Jährlich</value>
+  </data>
+  <data name="Every" xml:space="preserve">
+    <value>Alle</value>
+  </data>
+  <data name="Deactivate" xml:space="preserve">
+    <value>Deaktivieren</value>
+  </data>
+  <data name="RecurringCreated" xml:space="preserve">
+    <value>Wiederkehrende Transaktion erfolgreich erstellt</value>
+  </data>
+  <data name="RecurringUpdated" xml:space="preserve">
+    <value>Wiederkehrende Transaktion erfolgreich aktualisiert</value>
+  </data>
+  <data name="RecurringDeleted" xml:space="preserve">
+    <value>Wiederkehrende Transaktion erfolgreich gelöscht</value>
+  </data>
+  <data name="RecurringDeactivated" xml:space="preserve">
+    <value>Wiederkehrende Transaktion erfolgreich deaktiviert</value>
+  </data>
+  <data name="Confirm" xml:space="preserve">
+    <value>Bestätigen</value>
+  </data>
+  <data name="DeleteRecurringConfirm" xml:space="preserve">
+    <value>Möchten Sie diese wiederkehrende Transaktion wirklich löschen?</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+</root>

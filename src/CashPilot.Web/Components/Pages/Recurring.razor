@@ -1,0 +1,167 @@
+@page "/recurring"
+@inject IRecurringTransactionService RecurringService
+@inject ICategoryService CategoryService
+@inject IStringLocalizer<Recurring> L
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@rendermode InteractiveServer
+
+<PageTitle>@L["RecurringTransactions"] - CashPilot</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["RecurringTransactions"]</MudText>
+
+<MudPaper Class="pa-4" Elevation="2">
+    <div class="d-flex justify-space-between mb-4">
+        <MudSwitch T="bool" @bind-Value="_showInactive" Label="@L["ShowInactive"]" Color="Color.Primary" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenCreateDialog">
+            @L["AddRecurring"]
+        </MudButton>
+    </div>
+
+    @if (_loading)
+    {
+        <MudProgressCircular Indeterminate="true" Class="d-block mx-auto" />
+    }
+    else
+    {
+        <MudTable T="RecurringTransactionDto" Items="@_filteredItems" Hover="true" Dense="true">
+            <HeaderContent>
+                <MudTh>@L["Type"]</MudTh>
+                <MudTh>@L["Category"]</MudTh>
+                <MudTh>@L["Description"]</MudTh>
+                <MudTh Style="text-align:right">@L["Amount"]</MudTh>
+                <MudTh>@L["Interval"]</MudTh>
+                <MudTh>@L["NextDue"]</MudTh>
+                <MudTh>@L["Status"]</MudTh>
+                <MudTh>@L["Actions"]</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="@L["Type"]">
+                    <MudChip T="string" Size="Size.Small" Color="@(context.Type == TransactionType.Income ? Color.Success : Color.Error)">
+                        @(context.Type == TransactionType.Income ? L["Income"] : L["Expense"])
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="@L["Category"]">@context.CategoryName</MudTd>
+                <MudTd DataLabel="@L["Description"]">@context.Description</MudTd>
+                <MudTd DataLabel="@L["Amount"]" Style="text-align:right">@context.Amount.ToString("N2") @context.Currency</MudTd>
+                <MudTd DataLabel="@L["Interval"]">@GetIntervalText(context)</MudTd>
+                <MudTd DataLabel="@L["NextDue"]">@context.NextDueDate.ToString("d")</MudTd>
+                <MudTd>
+                    <MudChip T="string" Size="Size.Small" Color="@(context.IsActive ? Color.Success : Color.Default)">
+                        @(context.IsActive ? L["Active"] : L["Inactive"])
+                    </MudChip>
+                </MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => OpenEditDialog(context))" />
+                    @if (context.IsActive)
+                    {
+                        <MudTooltip Text="@L["Deactivate"]">
+                            <MudIconButton Icon="@Icons.Material.Filled.Pause" Size="Size.Small" Color="Color.Warning" OnClick="@(() => DeactivateRecurring(context.Id))" />
+                        </MudTooltip>
+                    }
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => DeleteRecurring(context.Id))" />
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+</MudPaper>
+
+@code {
+    private bool _loading = true;
+    private bool _showInactive;
+    private List<RecurringTransactionDto> _items = [];
+    private List<CategoryDto> _categories = [];
+
+    private IEnumerable<RecurringTransactionDto> _filteredItems =>
+        _showInactive ? _items : _items.Where(i => i.IsActive);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _categories = await CategoryService.GetAllAsync();
+        await LoadItems();
+    }
+
+    private async Task LoadItems()
+    {
+        _loading = true;
+        _items = await RecurringService.GetAllAsync(activeOnly: false);
+        _loading = false;
+    }
+
+    private string GetIntervalText(RecurringTransactionDto item)
+    {
+        var interval = item.Interval switch
+        {
+            RecurrenceInterval.Daily => L["Daily"],
+            RecurrenceInterval.Weekly => L["Weekly"],
+            RecurrenceInterval.Monthly => L["Monthly"],
+            RecurrenceInterval.Yearly => L["Yearly"],
+            _ => ""
+        };
+
+        if (item.IntervalValue > 1)
+        {
+            return $"{L["Every"]} {item.IntervalValue} {interval}";
+        }
+
+        return interval;
+    }
+
+    private async Task OpenCreateDialog()
+    {
+        var parameters = new DialogParameters<RecurringDialog>
+        {
+            { x => x.Categories, _categories }
+        };
+
+        var dialog = await DialogService.ShowAsync<RecurringDialog>(L["AddRecurring"], parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+        {
+            await LoadItems();
+            Snackbar.Add(L["RecurringCreated"], Severity.Success);
+        }
+    }
+
+    private async Task OpenEditDialog(RecurringTransactionDto item)
+    {
+        var parameters = new DialogParameters<RecurringDialog>
+        {
+            { x => x.RecurringTransaction, item },
+            { x => x.Categories, _categories }
+        };
+
+        var dialog = await DialogService.ShowAsync<RecurringDialog>(L["EditRecurring"], parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+        {
+            await LoadItems();
+            Snackbar.Add(L["RecurringUpdated"], Severity.Success);
+        }
+    }
+
+    private async Task DeactivateRecurring(Guid id)
+    {
+        await RecurringService.DeactivateAsync(id);
+        await LoadItems();
+        Snackbar.Add(L["RecurringDeactivated"], Severity.Success);
+    }
+
+    private async Task DeleteRecurring(Guid id)
+    {
+        var confirm = await DialogService.ShowMessageBox(
+            L["Confirm"],
+            L["DeleteRecurringConfirm"],
+            yesText: L["Delete"],
+            cancelText: L["Cancel"]);
+
+        if (confirm == true)
+        {
+            await RecurringService.DeleteAsync(id);
+            await LoadItems();
+            Snackbar.Add(L["RecurringDeleted"], Severity.Success);
+        }
+    }
+}

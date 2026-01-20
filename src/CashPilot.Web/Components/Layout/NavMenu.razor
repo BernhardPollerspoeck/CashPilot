@@ -1,0 +1,29 @@
+@inject IStringLocalizer<NavMenu> L
+@inject ICurrentUserService CurrentUserService
+
+<MudNavMenu>
+    <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">
+        @L["Dashboard"]
+    </MudNavLink>
+    <MudNavLink Href="/transactions" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Receipt">
+        @L["Transactions"]
+    </MudNavLink>
+    <MudNavLink Href="/invoices" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Description">
+        @L["Invoices"]
+    </MudNavLink>
+    <MudNavLink Href="/recurring" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Repeat">
+        @L["Recurring"]
+    </MudNavLink>
+    <MudNavLink Href="/categories" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Category">
+        @L["Categories"]
+    </MudNavLink>
+    <MudNavLink Href="/reports" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Assessment">
+        @L["Reports"]
+    </MudNavLink>
+    <MudNavLink Href="/import" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Upload">
+        @L["Import"]
+    </MudNavLink>
+    <MudNavLink Href="/settings" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Settings">
+        @L["Settings"]
+    </MudNavLink>
+</MudNavMenu>

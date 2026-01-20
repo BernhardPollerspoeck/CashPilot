@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>1.3</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Invoices" xml:space="preserve">
+    <value>Rechnungen</value>
+  </data>
+  <data name="AddInvoice" xml:space="preserve">
+    <value>Rechnung hinzufügen</value>
+  </data>
+  <data name="EditInvoice" xml:space="preserve">
+    <value>Rechnung bearbeiten</value>
+  </data>
+  <data name="InvoiceNumber" xml:space="preserve">
+    <value>Rechnungsnummer</value>
+  </data>
+  <data name="Customer" xml:space="preserve">
+    <value>Kunde</value>
+  </data>
+  <data name="Amount" xml:space="preserve">
+    <value>Betrag</value>
+  </data>
+  <data name="DueDate" xml:space="preserve">
+    <value>Fälligkeitsdatum</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Actions" xml:space="preserve">
+    <value>Aktionen</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Offen</value>
+  </data>
+  <data name="PartiallyPaid" xml:space="preserve">
+    <value>Teilweise bezahlt</value>
+  </data>
+  <data name="Paid" xml:space="preserve">
+    <value>Bezahlt</value>
+  </data>
+  <data name="Overdue" xml:space="preserve">
+    <value>Überfällig</value>
+  </data>
+  <data name="ShowPaid" xml:space="preserve">
+    <value>Bezahlte anzeigen</value>
+  </data>
+  <data name="AddPayment" xml:space="preserve">
+    <value>Zahlung hinzufügen</value>
+  </data>
+  <data name="InvoiceCreated" xml:space="preserve">
+    <value>Rechnung erfolgreich erstellt</value>
+  </data>
+  <data name="InvoiceUpdated" xml:space="preserve">
+    <value>Rechnung erfolgreich aktualisiert</value>
+  </data>
+  <data name="InvoiceDeleted" xml:space="preserve">
+    <value>Rechnung erfolgreich gelöscht</value>
+  </data>
+  <data name="PaymentAdded" xml:space="preserve">
+    <value>Zahlung erfolgreich hinzugefügt</value>
+  </data>
+  <data name="Confirm" xml:space="preserve">
+    <value>Bestätigen</value>
+  </data>
+  <data name="DeleteInvoiceConfirm" xml:space="preserve">
+    <value>Möchten Sie diese Rechnung wirklich löschen?</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="Remaining" xml:space="preserve">
+    <value>Verbleibend</value>
+  </data>
+</root>

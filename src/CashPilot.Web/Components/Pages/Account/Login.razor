@@ -1,0 +1,96 @@
+@page "/login"
+@using CashPilot.Infrastructure.Identity
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@attribute [AllowAnonymous]
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject NavigationManager Navigation
+@inject IStringLocalizer<Login> L
+
+<PageTitle>@L["Login"] - CashPilot</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="d-flex justify-center align-center" Style="min-height: 80vh;">
+    <MudPaper Class="pa-8" Elevation="4" Style="width: 100%; max-width: 400px;">
+        <MudText Typo="Typo.h4" Align="Align.Center" Class="mb-6">CashPilot</MudText>
+        <MudText Typo="Typo.h6" Align="Align.Center" Class="mb-4">@L["Login"]</MudText>
+
+        @if (!string.IsNullOrEmpty(_errorMessage))
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-4">@_errorMessage</MudAlert>
+        }
+
+        <MudForm @ref="_form" @bind-IsValid="_isValid">
+            <MudTextField T="string" Label="@L["Email"]" @bind-Value="_email"
+                          Required="true" RequiredError="@L["EmailRequired"]"
+                          InputType="InputType.Email" Class="mb-4" />
+
+            <MudTextField T="string" Label="@L["Password"]" @bind-Value="_password"
+                          Required="true" RequiredError="@L["PasswordRequired"]"
+                          InputType="InputType.Password" Class="mb-4" />
+
+            <MudCheckBox T="bool" @bind-Value="_rememberMe" Label="@L["RememberMe"]" Class="mb-4" />
+
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true"
+                       OnClick="HandleLogin" Disabled="@(!_isValid || _loading)">
+                @if (_loading)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                }
+                @L["LoginButton"]
+            </MudButton>
+        </MudForm>
+
+        <MudDivider Class="my-4" />
+
+        <MudText Align="Align.Center">
+            @L["NoAccount"]
+            <MudLink Href="/register">@L["RegisterHere"]</MudLink>
+        </MudText>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private MudForm _form = default!;
+    private bool _isValid;
+    private bool _loading;
+
+    private string _email = "";
+    private string _password = "";
+    private bool _rememberMe;
+    private string? _errorMessage;
+
+    private async Task HandleLogin()
+    {
+        _loading = true;
+        _errorMessage = null;
+
+        try
+        {
+            var user = await UserManager.FindByEmailAsync(_email);
+            if (user == null)
+            {
+                _errorMessage = L["InvalidCredentials"];
+                return;
+            }
+
+            var result = await SignInManager.PasswordSignInAsync(user, _password, _rememberMe, lockoutOnFailure: false);
+            if (result.Succeeded)
+            {
+                Navigation.NavigateTo("/", forceLoad: true);
+            }
+            else
+            {
+                _errorMessage = L["InvalidCredentials"];
+            }
+        }
+        catch (Exception)
+        {
+            _errorMessage = L["LoginError"];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}
